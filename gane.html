@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator & Memory Game</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f5f5, #e0e0e0);
+            color: #333;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .app-selector {
+            display: flex;
+            background: #fff;
+            border-radius: 50px;
+            padding: 5px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border: 1px solid #ddd;
+        }
+
+        .app-option {
+            padding: 15px 35px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            font-weight: 600;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            color: #555;
+        }
+
+        .app-option:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.05);
+            transition: all 0.4s ease;
+            z-index: -1;
+        }
+
+        .app-option:hover:before {
+            width: 100%;
+        }
+
+        .app-option.active {
+            background: #333;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .app-content {
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .app-content.active {
+            display: block;
+        }
+
+        .calculator-container {
+            background: white;
+            border-radius: 25px;
+            padding: 35px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .calculator-title {
+            margin-bottom: 25px;
+            font-size: 2.8rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .calculator-display {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: right;
+            font-size: 2.8rem;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            word-wrap: break-word;
+            overflow: hidden;
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e0e0e0;
+            color: #222;
+        }
+
+        .calculator-previous-operand {
+            font-size: 1.4rem;
+            opacity: 0.7;
+            min-height: 30px;
+            color: #666;
+        }
+
+        .calculator-current-operand {
+            font-size: 2.8rem;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .calculator-button {
+            padding: 22px;
+            border: none;
+            border-radius: 15px;
+            background: #f5f5f5;
+            color: #333;
+            font-size: 1.7rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculator-button:after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+
+        .calculator-button:focus:not(:active)::after {
+            animation: ripple 1s ease-out;
+        }
+
+        .calculator-button:hover {
+            background: #e8e8e8;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .calculator-button:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .calculator-span-two {
+            grid-column: span 2;
+        }
+
+        .calculator-operation {
+            background: #e0e0e0;
+            font-weight: bold;
+        }
+
+        .calculator-operation:hover {
+            background: #d5d5d5;
+        }
+
+        .calculator-equals {
+            background: #333;
+            color: white;
+            font-weight: bold;
+        }
+
+        .calculator-equals:hover {
+            background: #222;
+        }
+
+        .calculator-clear {
+            background: #555;
+            color: white;
+        }
+
+        .calculator-clear:hover {
+            background: #444;
+        }
+
+        .memory-container {
+            background: white;
+            border-radius: 25px;
+            padding: 35px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .memory-title {
+            margin-bottom: 25px;
+            font-size: 2.8rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .memory-game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            font-size: 1.3rem;
+            background: #f9f9f9;
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e0e0e0;
+            color: #555;
+        }
+
+        .memory-game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .memory-card {
+            height: 140px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.8rem;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s, box-shadow 0.3s;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            color: #555;
+        }
+
+        .memory-card:before {
+            content: '?';
+            position: absolute;
+            font-size: 2.5rem;
+            color: #999;
+        }
+
+        .memory-card.flipped {
+            transform: rotateY(180deg);
+            background: white;
+            color: #333;
+        }
+
+        .memory-card.flipped:before {
+            display: none;
+        }
+
+        .memory-card.matched {
+            background: #333;
+            color: white;
+            cursor: default;
+            transform: scale(0.95);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .memory-card.matched:before {
+            display: none;
+        }
+
+        .memory-controls {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .memory-button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            background: #555;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .memory-button:hover {
+            background: #333;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15);
+        }
+
+        .memory-button:active {
+            transform: translateY(1px);
+        }
+
+        .memory-message {
+            margin-top: 20px;
+            font-size: 1.3rem;
+            min-height: 35px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #f9f9f9;
+            color: #555;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(30, 30);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .memory-game-board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .memory-card {
+                height: 120px;
+                font-size: 2.4rem;
+            }
+            
+            .calculator-button {
+                padding: 18px;
+                font-size: 1.4rem;
+            }
+            
+            .calculator-display {
+                font-size: 2.2rem;
+                min-height: 85px;
+            }
+            
+            .calculator-current-operand {
+                font-size: 2.2rem;
+            }
+            
+            .calculator-title, .memory-title {
+                font-size: 2.2rem;
+            }
+            
+            .app-option {
+                padding: 12px 25px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .memory-game-board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .memory-card {
+                height: 100px;
+                font-size: 2rem;
+            }
+            
+            .calculator-button {
+                padding: 15px;
+                font-size: 1.2rem;
+            }
+            
+            .calculator-display {
+                font-size: 1.8rem;
+                min-height: 75px;
+            }
+            
+            .calculator-current-operand {
+                font-size: 1.8rem;
+            }
+            
+            .calculator-title, .memory-title {
+                font-size: 1.8rem;
+            }
+            
+            .app-option {
+                padding: 10px 20px;
+            }
+            
+            .memory-game-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">
+            <div class="app-selector">
+                <div class="app-option active" data-app="calculator">
+                    <i class="fas fa-calculator"></i> Calculator
+                </div>
+                <div class="app-option" data-app="memory">
+                    <i class="fas fa-brain"></i> Memory Game
+                </div>
+            </div>
+        </div>
+        
+        <div class="app-content active" id="calculator-app">
+            <div class="calculator-container">
+                <h1 class="calculator-title">
+                    <i class="fas fa-calculator"></i> Calculator
+                </h1>
+                
+                <div class="calculator-display">
+                    <div class="calculator-previous-operand" id="previous-operand"></div>
+                    <div class="calculator-current-operand" id="current-operand">0</div>
+                </div>
+                
+                <div class="calculator-grid">
+                    <button class="calculator-button calculator-clear calculator-span-two" data-action="clear">AC</button>
+                    <button class="calculator-button calculator-clear" data-action="delete">DEL</button>
+                    <button class="calculator-button calculator-operation" data-operation="÷">÷</button>
+                    
+                    <button class="calculator-button" data-number="7">7</button>
+                    <button class="calculator-button" data-number="8">8</button>
+                    <button class="calculator-button" data-number="9">9</button>
+                    <button class="calculator-button calculator-operation" data-operation="×">×</button>
+                    
+                    <button class="calculator-button" data-number="4">4</button>
+                    <button class="calculator-button" data-number="5">5</button>
+                    <button class="calculator-button" data-number="6">6</button>
+                    <button class="calculator-button calculator-operation" data-operation="-">-</button>
+                    
+                    <button class="calculator-button" data-number="1">1</button>
+                    <button class="calculator-button" data-number="2">2</button>
+                    <button class="calculator-button" data-number="3">3</button>
+                    <button class="calculator-button calculator-operation" data-operation="+">+</button>
+                    
+                    <button class="calculator-button calculator-span-two" data-number="0">0</button>
+                    <button class="calculator-button" data-number=".">.</button>
+                    <button class="calculator-button calculator-equals" data-action="calculate">=</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="app-content" id="memory-app">
+            <div class="memory-container">
+                <h1 class="memory-title">
+                    <i class="fas fa-brain"></i> Memory Game
+                </h1>
+                
+                <div class="memory-game-info">
+                    <div><i class="fas fa-shoe-prints"></i> Moves: <span id="moves">0</span></div>
+                    <div><i class="fas fa-check-circle"></i> Matches: <span id="matches">0</span>/8</div>
+                    <div><i class="fas fa-clock"></i> Time: <span id="timer">0</span>s</div>
+                </div>
+                
+                <div class="memory-game-board" id="game-board">
+                </div>
+                
+                <div class="memory-controls">
+                    <button class="memory-button" id="reset-btn">
+                        <i class="fas fa-redo"></i> New Game
+                    </button>
+                    <button class="memory-button" id="hint-btn">
+                        <i class="fas fa-lightbulb"></i> Hint
+                    </button>
+                </div>
+                
+                <div class="memory-message" id="message">Match all pairs to win!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.app-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.app-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                const appId = this.dataset.app + '-app';
+                document.querySelectorAll('.app-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(appId).classList.add('active');
+            });
+        });
+
+        class Calculator {
+            constructor(previousOperandElement, currentOperandElement) {
+                this.previousOperandElement = previousOperandElement;
+                this.currentOperandElement = currentOperandElement;
+                this.clear();
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.isNewCalculation = true;
+            }
+
+            delete() {
+                if (this.currentOperand === '0') return;
+                
+                if (this.currentOperand.length === 1) {
+                    this.currentOperand = '0';
+                } else {
+                    this.currentOperand = this.currentOperand.slice(0, -1);
+                }
+            }
+
+            appendNumber(number) {
+                if (this.isNewCalculation) {
+                    this.currentOperand = '';
+                    this.isNewCalculation = false;
+                }
+                
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number;
+                } else {
+                    this.currentOperand += number;
+                }
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                
+                if (this.previousOperand !== '') {
+                    this.calculate();
+                }
+                
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '';
+            }
+
+            calculate() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '×':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        if (current === 0) {
+                            alert("Cannot divide by zero!");
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                this.currentOperand = computation.toString();
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.isNewCalculation = true;
+            }
+
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                
+                let integerDisplay;
+                
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('en', {
+                        maximumFractionDigits: 0
+                    });
+                }
+                
+                if (decimalDigits != null) {
+                    return `${integerDisplay}.${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+
+            updateDisplay() {
+                this.currentOperandElement.innerText = this.getDisplayNumber(this.currentOperand);
+                
+                if (this.operation != null) {
+                    this.previousOperandElement.innerText = 
+                        `${this.getDisplayNumber(this.previousOperand)} ${this.operation}`;
+                } else {
+                    this.previousOperandElement.innerText = '';
+                }
+            }
+        }
+
+        const previousOperandElement = document.getElementById('previous-operand');
+        const currentOperandElement = document.getElementById('current-operand');
+        const numberButtons = document.querySelectorAll('[data-number]');
+        const operationButtons = document.querySelectorAll('[data-operation]');
+        const equalsButton = document.querySelector('[data-action="calculate"]');
+        const deleteButton = document.querySelector('[data-action="delete"]');
+        const clearButton = document.querySelector('[data-action="clear"]');
+
+        const calculator = new Calculator(previousOperandElement, currentOperandElement);
+
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.appendNumber(button.innerText);
+                calculator.updateDisplay();
+            });
+        });
+
+        operationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.chooseOperation(button.innerText);
+                calculator.updateDisplay();
+            });
+        });
+
+        equalsButton.addEventListener('click', () => {
+            calculator.calculate();
+            calculator.updateDisplay();
+        });
+
+        clearButton.addEventListener('click', () => {
+            calculator.clear();
+            calculator.updateDisplay();
+        });
+
+        deleteButton.addEventListener('click', () => {
+            calculator.delete();
+            calculator.updateDisplay();
+        });
+
+        document.addEventListener('keydown', event => {
+            if (document.getElementById('calculator-app').classList.contains('active')) {
+                if (event.key >= '0' && event.key <= '9') {
+                    calculator.appendNumber(event.key);
+                    calculator.updateDisplay();
+                }
+                
+                if (event.key === '.') {
+                    calculator.appendNumber(event.key);
+                    calculator.updateDisplay();
+                }
+                
+                if (event.key === '+' || event.key === '-' || event.key === '*' || event.key === '/') {
+                    let operation;
+                    
+                    if (event.key === '*') operation = '×';
+                    else if (event.key === '/') operation = '÷';
+                    else operation = event.key;
+                    
+                    calculator.chooseOperation(operation);
+                    calculator.updateDisplay();
+                }
+                
+                if (event.key === 'Enter' || event.key === '=') {
+                    calculator.calculate();
+                    calculator.updateDisplay();
+                }
+                
+                if (event.key === 'Backspace') {
+                    calculator.delete();
+                    calculator.updateDisplay();
+                }
+                
+                if (event.key === 'Escape') {
+                    calculator.clear();
+                    calculator.updateDisplay();
+                }
+            }
+        });
+
+        const gameBoard = document.getElementById('game-board');
+        const movesElement = document.getElementById('moves');
+        const matchesElement = document.getElementById('matches');
+        const timerElement = document.getElementById('timer');
+        const resetBtn = document.getElementById('reset-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const messageElement = document.getElementById('message');
+
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let timer = 0;
+        let timerInterval;
+        let gameStarted = false;
+        let canFlip = true;
+
+        const symbols = ['🍎', '🍌', '🍒', '🍇', '🍊', '🍓', '🥝', '🍉'];
+
+        function initGame() {
+            cards = [];
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            timer = 0;
+            gameStarted = false;
+            canFlip = true;
+            
+            gameBoard.innerHTML = '';
+            
+            movesElement.textContent = moves;
+            matchesElement.textContent = matchedPairs;
+            timerElement.textContent = timer;
+            messageElement.textContent = 'Match all pairs to win!';
+            
+            clearInterval(timerInterval);
+            
+            const gameSymbols = [...symbols, ...symbols];
+            
+            shuffleArray(gameSymbols);
+            
+            gameSymbols.forEach((symbol, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.symbol = symbol;
+                card.dataset.index = index;
+                card.innerHTML = '<span style="opacity:0">' + symbol + '</span>';
+                
+                card.addEventListener('click', () => flipCard(card));
+                
+                gameBoard.appendChild(card);
+                cards.push(card);
+            });
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+            
+            if (!gameStarted) {
+                startTimer();
+                gameStarted = true;
+            }
+            
+            card.classList.add('flipped');
+            card.innerHTML = card.dataset.symbol;
+            flippedCards.push(card);
+            
+            if (flippedCards.length === 2) {
+                canFlip = false;
+                moves++;
+                movesElement.textContent = moves;
+                
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            
+            if (card1.dataset.symbol === card2.dataset.symbol) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                matchesElement.textContent = matchedPairs;
+                
+                flippedCards = [];
+                canFlip = true;
+                
+                if (matchedPairs === symbols.length) {
+                    endGame();
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    card1.innerHTML = '<span style="opacity:0">' + card1.dataset.symbol + '</span>';
+                    card2.innerHTML = '<span style="opacity:0">' + card2.dataset.symbol + '</span>';
+                    
+                    flippedCards = [];
+                    canFlip = true;
+                }, 1000);
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timer++;
+                timerElement.textContent = timer;
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            messageElement.textContent = `Congratulations! You won in ${moves} moves and ${timer} seconds!`;
+        }
+
+        function showHint() {
+            if (!canFlip || flippedCards.length > 0) return;
+            
+            canFlip = false;
+            
+            cards.forEach(card => {
+                if (!card.classList.contains('matched')) {
+                    card.classList.add('flipped');
+                    card.innerHTML = card.dataset.symbol;
+                }
+            });
+            
+            setTimeout(() => {
+                cards.forEach(card => {
+                    if (!card.classList.contains('matched')) {
+                        card.classList.remove('flipped');
+                        card.innerHTML = '<span style="opacity:0">' + card.dataset.symbol + '</span>';
+                    }
+                });
+                
+                canFlip = true;
+            }, 2000);
+        }
+
+        resetBtn.addEventListener('click', initGame);
+        hintBtn.addEventListener('click', showHint);
+
+        initGame();
+    </script>
+</body>
+</html>
